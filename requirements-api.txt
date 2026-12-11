@@ -1,0 +1,7 @@
+# API de controle (backend de l'interface React)
+fastapi==0.167.0
+uvicorn==0.56.0
+python-multipart==0.0.34
+# Tests de l'API (S3 simule, aucun Silo necessaire)
+httpx==0.29.0
+moto[s3]==5.2.7

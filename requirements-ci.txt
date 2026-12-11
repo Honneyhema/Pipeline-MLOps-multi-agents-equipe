@@ -1,0 +1,5 @@
+# Dépendances installées par la CI GitHub Actions : tout ce qu'il faut pour lancer pytest
+# (agents, orchestrateur, API de contrôle) avec les mêmes versions figées qu'en local.
+-r requirements-agents.txt
+-r requirements-orchestrator.txt
+-r requirements-api.txt

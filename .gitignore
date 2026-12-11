@@ -1,0 +1,12 @@
+.venv/
+data/
+up.log
+__pycache__/
+*.pyc
+artifacts/
+
+.env
+mlflow.db
+*.log
+node_modules/
+frontend/dist/
