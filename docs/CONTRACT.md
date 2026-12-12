@@ -173,7 +173,7 @@ Fonctions : `start_run(dataset, version, mode, store, agents, notifier, config, 
 ## 7. Mode « règles » ou « LLM »
 
 - Variable d'environnement `AGENT_MODE` = `rules` (défaut) ou `llm`. Le mode est enregistré dans l'état.
-- `rules` : `propose_candidates` applique une table de décision (taille du dataset, déséquilibre, types de colonnes). Aucun accès réseau. **C'est le seul mode utilisé et testé.**
+- `rules` : `propose_candidates` applique une table de décision (taille du dataset, déséquilibre, types de colonnes). Aucun accès réseau. **C'est le seul mode utilisé en pratique.**
 - `llm` : le modèle reçoit un résumé numérique du profil (jamais de données brutes ni de texte du dataset) ; sa sortie est validée contre `ALLOWED_ESTIMATORS` et leurs bornes ; repli obligatoire sur `rules`. Implémenté dans `core/llm.py` et testé avec un faux client. Aucun fournisseur réel n'est branché : sans `LLM_PROVIDER` et `LLM_MODEL`, l'Agent Training retombe sur `rules`.
 - Un LLM ne reçoit aucun outil capable de toucher au cluster ni au registre.
 
