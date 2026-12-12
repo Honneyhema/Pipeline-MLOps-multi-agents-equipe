@@ -2,7 +2,7 @@
 
 Ce document et `core/contract.py` sont la référence commune des blocs du projet. Toute modification passe par une Pull Request dont le titre commence par `contrat:` ; le document et le code du contrat y sont modifiés ensemble, puis les tests et les agents concernés sont mis à jour.
 
-Le contrat a été écrit à l'origine pour trois personnes. Le projet est terminé **individuellement** : la découpe en blocs est conservée parce qu'elle rend le code lisible et testable, mais une seule personne les porte tous (voir section 2).
+Le contrat a été écrit pour trois personnes et reste la référence commune du projet : chaque bloc est porté par un membre de l'équipe (voir section 2), et toute modification du contrat passe par une Pull Request relue par les deux autres.
 
 ## 1. Périmètre
 
@@ -19,7 +19,7 @@ L'utilisateur dépose le CSV depuis l'interface (ou par script) avec un fichier 
 | Livraison | Agent Release, serving, Kubernetes, CI, API de contrôle, interface | `agents/release_agent.py`, `serving/`, `k8s/`, `.github/workflows/`, `api/`, `frontend/` |
 | Partagé | Contrat, stockage, découpage, état des exécutions | `core/contract.py`, `core/storage.py`, `core/split.py`, `core/runstore.py`, `core/registry.py`, `core/approval.py`, `core/notify.py` |
 
-Origine : les blocs « Données et modèle », « Contrôle » (hors baseline) et le contrat viennent du dépôt de départ (branche `feat/agent-data`). L'Agent Release complet, l'API de prédiction, les manifestes Kubernetes, l'API de contrôle, l'interface React, la baseline, la CI et les scripts de robustesse ont été ajoutés dans ce dépôt. `git log` donne l'auteur de chaque commit. Le contrat initial prévoyait un module `core/llm.py` : il n'existe pas (voir section 7).
+Répartition : les blocs sont ceux du contrat (Ahmat : contrat, stockage, orchestrateur, QA et quality gate ; Hereta : Agents Data et Training, profilage, modélisation, module LLM ; Clément : Agent Release, API de prédiction, manifestes Kubernetes, API de contrôle, interface React, baseline, CI et scripts de robustesse). `git log` donne l'auteur de chaque commit. Le module `core/llm.py` prévu par le contrat existe : il est implémenté et testé avec un faux client, mais aucun fournisseur de LLM n'est branché par défaut (voir section 7).
 
 ## 3. Organisation du stockage (Silo, compatible S3)
 
@@ -174,7 +174,7 @@ Fonctions : `start_run(dataset, version, mode, store, agents, notifier, config, 
 
 - Variable d'environnement `AGENT_MODE` = `rules` (défaut) ou `llm`. Le mode est enregistré dans l'état.
 - `rules` : `propose_candidates` applique une table de décision (taille du dataset, déséquilibre, types de colonnes). Aucun accès réseau. **C'est le seul mode utilisé et testé.**
-- `llm` : prévu par le contrat initial (le modèle reçoit le profil du dataset, jamais les données brutes ; sa sortie est validée contre `ALLOWED_ESTIMATORS` ; repli obligatoire sur `rules`). **Non implémenté** : `core/llm.py` est absent. Le repli sur `rules` est déjà en place dans l'Agent Training.
+- `llm` : le modèle reçoit un résumé numérique du profil (jamais de données brutes ni de texte du dataset) ; sa sortie est validée contre `ALLOWED_ESTIMATORS` et leurs bornes ; repli obligatoire sur `rules`. Implémenté dans `core/llm.py` et testé avec un faux client. Aucun fournisseur réel n'est branché : sans `LLM_PROVIDER` et `LLM_MODEL`, l'Agent Training retombe sur `rules`.
 - Un LLM ne reçoit aucun outil capable de toucher au cluster ni au registre.
 
 ## 8. Quality gate (`config/quality_gate.yaml`)
@@ -272,7 +272,7 @@ Lecture : sur wine et diabetes, le même modèle linéaire est retenu, donc aucu
 
 ## 15. Limites connues et questions ouvertes
 
-1. **Mode `llm`** non implémenté (section 7).
+1. **Mode `llm`** : implémenté et testé avec un faux client, mais aucun fournisseur réel n'est branché (section 7).
 2. **Un seul modèle en ligne**, une seule exécution à la fois.
 3. **Colonnes « identifiant »** : une colonne numérique d'entiers tous distincts est retirée comme identifiant, même si elle est utile (un revenu en entiers par exemple). Elle apparaît dans « Colonnes retirées » avec une raison trompeuse.
 4. **Doublons** : supprimés seulement s'ils sont peu nombreux ; au-delà ils sont conservés avec un avertissement et l'évaluation peut être optimiste.
