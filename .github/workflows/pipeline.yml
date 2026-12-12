@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "wip/**", "feat/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Une nouvelle poussée annule l'exécution précédente de la même branche.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Tests Python et baseline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-*.txt
+
+      - name: Installer les dépendances
+        run: pip install -r requirements-ci.txt
+
+      # Aucun Silo, MLflow ni Kubernetes sur le runner : les tests utilisent un stockage
+      # en mémoire (MemoryStore) et un faux S3 (moto).
+      - name: Tests (agents, gate, orchestrateur, API, baseline)
+        run: python -m pytest -q
+
+      - name: Baseline sur un petit dataset (wine)
+        run: |
+          python -c "from sklearn.datasets import load_wine; load_wine(as_frame=True).frame.to_csv('wine_ci.csv', index=False)"
+          python -m baseline.run_pipeline --csv wine_ci.csv --target target
+
+  frontend:
+    name: Interface React
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
