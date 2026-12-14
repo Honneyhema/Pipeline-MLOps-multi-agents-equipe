@@ -7,7 +7,7 @@ import joblib
 from botocore.exceptions import ClientError
 
 from core.contract import BUCKET_REGISTRY
-from core.storage import read_bytes, read_json, write_bytes, write_json
+from core.storage import get_s3, read_bytes, read_json, write_bytes, write_json
 
 
 def candidate_key(dataset: str, run_id: str, filename: str = "model.joblib") -> str:
@@ -55,3 +55,8 @@ def read_production(dataset: str) -> dict | None:
 def write_production(dataset: str, info: dict) -> None:
     """info : {"model_uri", "version", "dataset_hash", "metrics", "approved_by", ...}"""
     write_json(BUCKET_REGISTRY, production_key(dataset), info)
+
+
+def clear_production(dataset: str) -> None:
+    """Supprime le pointeur « production » (rollback d'une première release qui a échoué)."""
+    get_s3().delete_object(Bucket=BUCKET_REGISTRY, Key=production_key(dataset))

@@ -191,3 +191,52 @@ def test_message_d_attente_donne_la_commande_d_approbation():
 def test_resume_affiche_la_marche_a_suivre():
     _, _, _, state = lancer()
     assert "scripts.approve" in summarize(state) and "orchestrator.graph resume" in summarize(state)
+
+
+def test_rollback_sans_version_precedente_supprime_le_pointeur(monkeypatch):
+    supprimes = []
+    monkeypatch.setattr(release_agent, "clear_production", lambda dataset: supprimes.append(dataset))
+    rb = release_agent._rollback(
+        dataset="wine",
+        previous_prod=None,
+        k8s_enabled=False,
+        k8s_deployment="d",
+        k8s_container="c",
+        k8s_namespace="",
+        reason="boum",
+    )
+    assert supprimes == ["wine"]
+    assert any("pointeur de production supprimé" in a for a in rb["actions"])
+
+
+def test_rollback_avec_version_precedente_restaure_sans_supprimer(monkeypatch):
+    ecrits = []
+    supprimes = []
+    monkeypatch.setattr(release_agent, "write_production", lambda dataset, info: ecrits.append((dataset, info)))
+    monkeypatch.setattr(release_agent, "clear_production", lambda dataset: supprimes.append(dataset))
+    previous_prod = {"version": "v1", "model_uri": "s3://b/k"}
+    release_agent._rollback(
+        dataset="wine",
+        previous_prod=previous_prod,
+        k8s_enabled=False,
+        k8s_deployment="d",
+        k8s_container="c",
+        k8s_namespace="",
+        reason="boum",
+    )
+    assert ecrits == [("wine", previous_prod)]
+    assert supprimes == []
+
+
+def test_clear_production_supprime_la_cle_du_registre(monkeypatch):
+    from core import registry
+
+    appels = []
+
+    class FauxS3:
+        def delete_object(self, **kwargs):
+            appels.append(kwargs)
+
+    monkeypatch.setattr(registry, "get_s3", lambda: FauxS3(), raising=False)
+    registry.clear_production("wine")
+    assert appels == [{"Bucket": registry.BUCKET_REGISTRY, "Key": registry.production_key("wine")}]
