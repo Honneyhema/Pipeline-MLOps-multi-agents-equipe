@@ -199,10 +199,14 @@ def _load_config(dataset: str, version: int) -> dict:
         return {}
 
 
+def new_run_id() -> str:
+    return f"{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(2)}"
+
+
 def start_run(dataset: str, version: int = 1, mode: str = "rules", store=None, agents=None,
-              notifier=notify, config: dict | None = None) -> dict:
+              notifier=notify, config: dict | None = None, run_id: str | None = None) -> dict:
     store = store or MinioStore()
-    run_id = f"{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(2)}"
+    run_id = run_id or new_run_id()
     state: dict = {
         "run_id": run_id,
         "dataset_name": dataset,
