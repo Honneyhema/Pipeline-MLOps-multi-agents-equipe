@@ -1,0 +1,30 @@
+name: Iris - pipeline réel équipe
+on:
+  push:
+    branches: [test/equipe-ci-cd-iris]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Démarrer Silo et MLflow sur le runner
+        run: docker compose up -d --wait --wait-timeout 250 minio mlflow
+      - name: Préparer les dépendances des agents
+        run: docker compose --profile tools build agents
+      - name: Déposer Iris, entraîner et vérifier le point d’approbation
+        run: docker compose run --rm --no-deps -e GITHUB_SHA agents python -m scripts.ci_iris_team
+      - name: Conserver les preuves
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iris-equipe-controle-qualite
+          path: .ci-proof/iris-ci.json
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Arrêter les services du runner
+        if: always()
+        run: docker compose down -v
