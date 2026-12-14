@@ -28,7 +28,7 @@ from core.contract import (
     make_decision,
     registry_prefix,
 )
-from core.registry import parse_uri, read_production, write_production
+from core.registry import clear_production, parse_uri, read_production, write_production
 from core.storage import list_keys, read_bytes, read_json, write_bytes, write_json
 
 AGENT = "release"
@@ -188,7 +188,11 @@ def _rollback(
         write_production(dataset, previous_prod)
         actions.append(f"registre restauré vers {previous_prod.get('version')}")
     else:
-        actions.append("aucun modèle précédent dans le registre")
+        try:
+            clear_production(dataset)
+            actions.append("aucun modèle précédent : pointeur de production supprimé du registre")
+        except Exception as clr_exc:  # noqa: BLE001
+            actions.append(f"échec suppression du pointeur de production : {clr_exc}")
 
     if k8s_enabled and previous_prod:
         ns_args = ["-n", k8s_namespace] if k8s_namespace else []
