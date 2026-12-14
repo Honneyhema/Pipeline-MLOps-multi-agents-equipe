@@ -1,7 +1,6 @@
 name: Équipe Wine - approbation et Kubernetes
 on:
-  push:
-    branches: [test/equipe-cd-wine]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

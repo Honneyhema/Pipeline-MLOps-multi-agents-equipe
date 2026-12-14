@@ -44,7 +44,7 @@ def sha(blob):
 
 def identity():
     require(os.environ["GITHUB_REPOSITORY"] == "Honneyhema/Pipeline-MLOps-multi-agents-equipe", "Dépôt non autorisé")
-    require(os.environ["GITHUB_REF_NAME"] == "test/equipe-cd-wine", "Branche non autorisée")
+    require(os.environ["GITHUB_REF_NAME"] == "main", "Branche non autorisée")
     return {k: os.environ[k] for k in ("GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT")}
 
 def setup_silo():
