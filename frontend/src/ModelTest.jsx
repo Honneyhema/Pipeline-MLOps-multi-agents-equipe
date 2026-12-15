@@ -131,7 +131,7 @@ export default function ModelTest() {
           {Array.isArray(probas) &&
             probas.map((p, i) => (
               <div className="bar" key={i}>
-                <span>classe {i}</span>
+                <span>classe {i} : </span>
                 <span className="track">
                   <span className="fill" style={{ width: `${p * 100}%` }} />
                 </span>

@@ -291,7 +291,7 @@ export default function RunDetail({ runId, onBack }) {
           <StepProgress state={state} />
 
           {state.status === "WAITING_APPROVAL" && (
-            <DecisionPanel runId={runId} onDecided={afterDecision} />
+            <DecisionPanel runId={runId} gate={state.gate} onDone={afterDecision} />
           )}
 
           <DataSection data={state.data} />
