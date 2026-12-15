@@ -1,0 +1,73 @@
+name: Équipe Wine - approbation et Kubernetes
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Démarrer les dépendances
+        run: docker compose up -d --wait --wait-timeout 250 minio mlflow
+      - name: Construire les agents
+        run: docker compose --profile tools build agents
+      - name: Entraîner Wine et attendre l’approbation
+        run: docker compose run --rm --no-deps -e GITHUB_REPOSITORY -e GITHUB_REF_NAME -e GITHUB_SHA -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT agents python -m scripts.ci_wine_team train
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wine-gate-${{ github.run_attempt }}
+          path: ci-proof/gate.json
+          if-no-files-found: warn
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wine-candidat-${{ github.run_attempt }}
+          path: ci-candidate/
+          if-no-files-found: error
+          retention-days: 2
+      - if: always()
+        run: docker compose down -v
+  deploy:
+    name: Livrer le modèle Wine approuvé
+    needs: train
+    environment: mlops-deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Préparer les dépendances
+        run: pip install -r requirements-agents.txt -r requirements-orchestrator.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: wine-candidat-${{ github.run_attempt }}
+          path: ci-candidate
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: equipe-wine
+      - name: Démarrer Silo de livraison sur le runner
+        run: docker compose up -d minio
+      - name: Vérifier l’approbation et le candidat, puis déployer et appeler /predict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          S3_ENDPOINT_URL: http://127.0.0.1:9000
+        run: python -m scripts.ci_wine_team deploy
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wine-kubernetes-${{ github.run_attempt }}
+          path: ci-proof/
+          if-no-files-found: warn
+          retention-days: 30
+      - if: always()
+        run: |
+          kind delete cluster --name equipe-wine
+          docker compose down -v
