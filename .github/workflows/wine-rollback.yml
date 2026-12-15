@@ -1,0 +1,37 @@
+name: Équipe Wine - test de rollback Kubernetes
+on:
+  push:
+    branches: [test/equipe-rollback-wine]
+    paths:
+      - '.github/workflows/wine-rollback.yml'
+      - 'scripts/ci_wine_rollback.py'
+permissions:
+  contents: read
+jobs:
+  rollback:
+    name: Vérifier Wine v1 → v2 → v1 sur kind
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: equipe-rollback-wine
+      - name: Construire deux versions Wine et vérifier le rollback
+        run: |
+          python -m pip install 'PyYAML>=6,<7'
+          python scripts/ci_wine_rollback.py
+      - name: Conserver les preuves
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wine-rollback-evidence
+          path: ci-rollback/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Nettoyer le cluster isolé
+        if: always()
+        run: kind delete cluster --name equipe-rollback-wine
